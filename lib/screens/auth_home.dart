@@ -175,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen>
                 const SizedBox(height: 12),
                 Center(
                   child: Text(
-                    'You sign in on Microsoft — your password never enters this app.',
+                    'You sign in securely on Microsoft\'s own page.',
                     textAlign: TextAlign.center,
                     style: body(
                       c,

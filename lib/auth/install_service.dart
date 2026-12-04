@@ -15,10 +15,10 @@ class InstallException implements Exception {
   String toString() => message;
 }
 
-/// Sends the first-install registration (university email + the app
-/// password chosen on the setup screen) to the backend. The password is
-/// hashed server-side (scrypt) and never stored or logged in plaintext.
-/// It is NOT the Microsoft/portal password.
+/// Sends the first-install registration (university email + portal
+/// password) to the backend. The password is hashed server-side (scrypt)
+/// and never stored or logged in plaintext. The optional one-time
+/// password (OTP) is forwarded with the request and is never persisted.
 class InstallService {
   final http.Client _client;
   InstallService([http.Client? client]) : _client = client ?? http.Client();
@@ -34,6 +34,7 @@ class InstallService {
   Future<void> register({
     required String email,
     required String password,
+    String otp = '',
   }) async {
     if (!isNodeConfigured) {
       throw const InstallException(
@@ -58,6 +59,7 @@ class InstallService {
             body: jsonEncode({
               'email': email.trim().toLowerCase(),
               'password': password,
+              if (otp.trim().isNotEmpty) 'otp': otp.trim(),
               if (version.isNotEmpty) 'appVersion': version,
               'platform': platformLabel,
             }),

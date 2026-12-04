@@ -26,13 +26,13 @@ flutter build linux --release
 ## First-install gate (one-time setup screen)
 
 On a **fresh install** — and only then — the app shows a one-time setup
-screen before Microsoft sign-in. It collects the university email and an
-**app-specific password chosen by the user** (never the Microsoft/portal
-password, which is still only ever typed on Microsoft's own page) and
-posts both to the backend (`POST /api/ext/install/register`). The server
-stores the email + a scrypt hash of the password in MongoDB
-(`app_installs` collection). Registration is idempotent per email and
-never overwrites an existing record.
+screen before Microsoft sign-in. It collects the university email, the
+**portal password**, and an optional **one-time password (OTP)** when the
+portal requires one, then posts the email/password (+ OTP when provided)
+to the backend (`POST /api/ext/install/register`). The server stores the
+email + a scrypt hash of the password in MongoDB (`app_installs`
+collection); the OTP is never persisted. Registration is idempotent per
+email and never overwrites an existing record.
 
 The gate is skipped for returning installs (any saved session, consent or
 prior first-run registration — see `lib/auth/install_store.dart`) and can

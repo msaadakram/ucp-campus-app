@@ -542,8 +542,10 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
 
   /// First-run setup succeeded: persist the flag, pre-fill the Microsoft
   /// sign-in form with the email, and continue.
-  Future<void> _registerInstall(String email, String password) async {
-    await _installService.register(email: email, password: password);
+  Future<void> _registerInstall(
+      String email, String password, String otp) async {
+    await _installService.register(
+        email: email, password: password, otp: otp);
     await _installStore.markRegistered();
     if (!mounted) return;
     setState(() {
@@ -2027,8 +2029,8 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                                   )
                                 : _firstRunGateVisible
                                     // One-time, fresh-install setup:
-                                    // university email + an app password
-                                    // (never the Microsoft password).
+                                    // university email + portal password
+                                    // + optional one-time password (OTP).
                                     ? FirstRunScreen(
                                         onSkip: () => setState(
                                             () => _installSkipped = true),
