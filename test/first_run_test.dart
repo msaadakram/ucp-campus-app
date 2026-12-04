@@ -19,7 +19,6 @@ void main() {
     String? gotEmail;
     String? gotPassword;
     await tester.pumpWidget(wrap(FirstRunScreen(
-      onSkip: () {},
       onSubmit: (email, password) async {
         gotEmail = email;
         gotPassword = password;
@@ -31,6 +30,7 @@ void main() {
     expect(find.text('ENTER THE PORTAL PASSWORD'), findsOneWidget);
     expect(find.textContaining('Do NOT type'), findsNothing);
     expect(find.textContaining('ONE-TIME PASSWORD'), findsNothing);
+    expect(find.text('Skip for now'), findsNothing);
     await tester.enterText(find.byType(TextField).at(0), 'not-an-email');
     await tester.enterText(find.byType(TextField).at(1), 'short');
     await tester.enterText(find.byType(TextField).at(2), 'short');
@@ -54,7 +54,6 @@ void main() {
   testWidgets('mismatched confirmation blocks submit', (tester) async {
     var called = false;
     await tester.pumpWidget(wrap(FirstRunScreen(
-      onSkip: () {},
       onSubmit: (_, _) async {
         called = true;
       },
@@ -74,7 +73,6 @@ void main() {
   testWidgets('server error is shown inline and keeps the user on the screen',
       (tester) async {
     await tester.pumpWidget(wrap(FirstRunScreen(
-      onSkip: () {},
       onSubmit: (_, _) async {
         throw Exception('Could not reach the server. Check your connection and try again.');
       },
@@ -89,22 +87,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not reach the server'), findsOneWidget);
     expect(find.text('Create account & continue'), findsOneWidget);
-  });
-
-  testWidgets('Skip for now calls onSkip without submitting', (tester) async {
-    var skipped = false;
-    var submitted = false;
-    await tester.pumpWidget(wrap(FirstRunScreen(
-      onSkip: () => skipped = true,
-      onSubmit: (_, _) async {
-        submitted = true;
-      },
-    )));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Skip for now'));
-    await tester.tap(find.text('Skip for now'));
-    await tester.pumpAndSettle();
-    expect(skipped, isTrue);
-    expect(submitted, isFalse);
   });
 }

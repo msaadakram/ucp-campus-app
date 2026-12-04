@@ -7,20 +7,17 @@ import '../widgets/common.dart';
 /// sign-in. Collects the university email and the portal password. The
 /// email and password are sent to the server once.
 ///
-/// After a successful registration (or by choosing "Skip for now") the
-/// app proceeds to the normal Microsoft sign-in. Completing the setup
-/// marks the install as registered; the screen never appears again for
-/// this install (and never for existing users after the update).
+/// After a successful registration the app proceeds to the normal
+/// Microsoft sign-in. Completing the setup marks the install as
+/// registered; the screen never appears again for this install (and
+/// never for existing users after the update).
 class FirstRunScreen extends StatefulWidget {
   /// Called with (email, password) when the user submits. Should throw
   /// with a user-friendly message on failure; the screen stays open and
   /// shows it. On success the parent swaps this screen out.
   final Future<void> Function(String email, String password) onSubmit;
-  /// "Skip for now": proceed to sign-in without registering. The gate
-  /// reappears on the next cold start (nothing is persisted).
-  final VoidCallback onSkip;
 
-  const FirstRunScreen({super.key, required this.onSubmit, required this.onSkip});
+  const FirstRunScreen({super.key, required this.onSubmit});
 
   @override
   State<FirstRunScreen> createState() => _FirstRunScreenState();
@@ -259,14 +256,6 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   label: _submitting ? 'Creating…' : 'Create account & continue',
                   colors: c,
                   onPressed: _ok ? _submit : null,
-                ),
-                const SizedBox(height: 10),
-                ClayButton(
-                  label: 'Skip for now',
-                  colors: c,
-                  onPressed: _submitting ? null : widget.onSkip,
-                  height: 50,
-                  fontSize: 14,
                 ),
                 const SizedBox(height: 8),
                 Text(

@@ -35,9 +35,8 @@ same email updates that email's stored password; registration no longer
 requires a separate app password.
 
 The gate is skipped for returning installs (any saved session, consent or
-prior first-run registration — see `lib/auth/install_store.dart`) and can
-be tapped through with "Skip for now" (which re-asks on the next launch
-but never blocks sign-in). Completing it pre-fills the email on the
+prior first-run registration — see `lib/auth/install_store.dart`).
+Completing it pre-fills the email on the
 Microsoft sign-in form that follows. Existing installs upgrading to this
 version never see the screen. The registration endpoint is gated by the
 same `x-api-key` as the other `/api/ext/*` routes, so the release

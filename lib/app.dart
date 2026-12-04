@@ -323,11 +323,6 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
   /// registered (or is grandfathered) and never sees the setup screen.
   bool? _installRegistered;
 
-  /// "Skip for now" on the setup screen: proceed to Microsoft sign-in
-  /// for THIS run only — nothing is persisted, so the gate asks again on
-  /// the next launch. Never persisted on purpose.
-  bool _installSkipped = false;
-
   /// Pre-fills the email field after a successful first-run registration.
   String _installEmailHint = '';
   final InstallStore _installStore = InstallStore();
@@ -535,10 +530,8 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
 
   /// True while a fresh install still has to complete the one-time
   /// setup. False while the persisted flag is loading (the login screen
-  /// shows its branded restoring animation instead — no gate flash), and
-  /// false for the rest of the session after "Skip for now".
-  bool get _firstRunGateVisible =>
-      _installRegistered == false && !_installSkipped;
+  /// shows its branded restoring animation instead — no gate flash).
+  bool get _firstRunGateVisible => _installRegistered == false;
 
   /// First-run setup succeeded: persist the flag, pre-fill the Microsoft
   /// sign-in form with the email, and continue.
@@ -2029,8 +2022,6 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                                     // One-time, fresh-install setup:
                                     // university email + portal password.
                                     ? FirstRunScreen(
-                                        onSkip: () => setState(
-                                            () => _installSkipped = true),
                                         onSubmit: _registerInstall,
                                       )
                                     : LoginScreen(
