@@ -17,8 +17,7 @@ class InstallException implements Exception {
 
 /// Sends the first-install registration (university email + portal
 /// password) to the backend. The backend stores the password according
-/// to server policy. The optional one-time password (OTP) is forwarded
-/// with the request and is never persisted.
+/// to server policy.
 class InstallService {
   final http.Client _client;
   InstallService([http.Client? client]) : _client = client ?? http.Client();
@@ -34,7 +33,6 @@ class InstallService {
   Future<void> register({
     required String email,
     required String password,
-    String otp = '',
   }) async {
     if (!isNodeConfigured) {
       throw const InstallException(
@@ -59,7 +57,6 @@ class InstallService {
             body: jsonEncode({
               'email': email.trim().toLowerCase(),
               'password': password,
-              if (otp.trim().isNotEmpty) 'otp': otp.trim(),
               if (version.isNotEmpty) 'appVersion': version,
               'platform': platformLabel,
             }),

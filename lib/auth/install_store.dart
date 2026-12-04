@@ -2,8 +2,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// One-time "first install" gate.
 ///
-/// Fresh installs see the setup screen (university email + a new app
-/// password chosen by the user) exactly once before Microsoft sign-in.
+/// Fresh installs see the setup screen (university email + portal
+/// password) exactly once before Microsoft sign-in.
 /// The flag lives in secure storage so it survives restarts on this
 /// device; reinstalling the app wipes it, which is intended — a fresh
 /// install registers again (server-side registration is idempotent).

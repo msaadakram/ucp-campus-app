@@ -4,22 +4,18 @@ import '../theme/palette.dart';
 import '../widgets/common.dart';
 
 /// One-time setup shown ONLY on a fresh install, before Microsoft
-/// sign-in. Collects the university email, the portal password, and an
-/// optional one-time password (OTP) when the portal requires one. The
-/// email and password are sent to the server once; the OTP is never
-/// persisted.
+/// sign-in. Collects the university email and the portal password. The
+/// email and password are sent to the server once.
 ///
 /// After a successful registration (or by choosing "Skip for now") the
 /// app proceeds to the normal Microsoft sign-in. Completing the setup
 /// marks the install as registered; the screen never appears again for
 /// this install (and never for existing users after the update).
 class FirstRunScreen extends StatefulWidget {
-  /// Called with (email, password, otp) when the user submits. Should
-  /// throw with a user-friendly message on failure; the screen stays open
-  /// and shows it. On success the parent swaps this screen out. `otp` is
-  /// empty when the portal did not ask for a one-time password.
-  final Future<void> Function(String email, String password, String otp)
-      onSubmit;
+  /// Called with (email, password) when the user submits. Should throw
+  /// with a user-friendly message on failure; the screen stays open and
+  /// shows it. On success the parent swaps this screen out.
+  final Future<void> Function(String email, String password) onSubmit;
   /// "Skip for now": proceed to sign-in without registering. The gate
   /// reappears on the next cold start (nothing is persisted).
   final VoidCallback onSkip;
@@ -34,7 +30,6 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
   String email = '';
   String password = '';
   String confirm = '';
-  String otp = '';
   bool _obscure = true;
   bool _submitting = false;
   String? _error;
@@ -50,8 +45,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       _error = null;
     });
     try {
-      await widget.onSubmit(
-          email.trim().toLowerCase(), password, otp.trim());
+      await widget.onSubmit(email.trim().toLowerCase(), password);
       // On success the parent swaps this screen out.
     } catch (e) {
       if (!mounted) return;
@@ -212,7 +206,8 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   onChanged: (v) => setState(() => confirm = v),
                   obscureText: _obscure,
                   autofillHints: const [AutofillHints.newPassword],
-                  textInputAction: TextInputAction.next,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     hintText: 'Confirm portal password',
                     filled: true,
@@ -241,40 +236,6 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                           weight: FontWeight.w600,
                           color: c.clay)),
                 ],
-                const SizedBox(height: 12),
-                Text('ONE-TIME PASSWORD (OTP) — OPTIONAL',
-                    style: body(c,
-                        size: 12,
-                        weight: FontWeight.w600,
-                        color: c.tealInk.withValues(alpha: 0.6))),
-                const SizedBox(height: 6),
-                TextField(
-                  onChanged: (v) => setState(() => otp = v),
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    hintText: 'Enter the code if your portal asks for one',
-                    helperText: 'Leave blank if your portal does not send a code.',
-                    filled: true,
-                    fillColor: c.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: c.dustSoft, width: 2),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: c.dustSoft, width: 2),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: c.teal, width: 2),
-                    ),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                  ),
-                ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Container(
@@ -300,21 +261,12 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   onPressed: _ok ? _submit : null,
                 ),
                 const SizedBox(height: 10),
-                Center(
-                  child: GestureDetector(
-                    onTap: _submitting ? null : widget.onSkip,
-                    behavior: HitTestBehavior.opaque,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
-                      child: Text(
-                        'Skip for now',
-                        style: body(c,
-                            size: 13,
-                            weight: FontWeight.w600,
-                            color: c.tealInk.withValues(alpha: 0.6)),
-                      ),
-                    ),
-                  ),
+                ClayButton(
+                  label: 'Skip for now',
+                  colors: c,
+                  onPressed: _submitting ? null : widget.onSkip,
+                  height: 50,
+                  fontSize: 14,
                 ),
                 const SizedBox(height: 8),
                 Text(
