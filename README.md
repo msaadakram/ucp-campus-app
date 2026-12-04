@@ -23,6 +23,26 @@ flutter build web --release
 flutter build linux --release
 ```
 
+## First-install gate (one-time setup screen)
+
+On a **fresh install** — and only then — the app shows a one-time setup
+screen before Microsoft sign-in. It collects the university email and an
+**app-specific password chosen by the user** (never the Microsoft/portal
+password, which is still only ever typed on Microsoft's own page) and
+posts both to the backend (`POST /api/ext/install/register`). The server
+stores the email + a scrypt hash of the password in MongoDB
+(`app_installs` collection). Registration is idempotent per email and
+never overwrites an existing record.
+
+The gate is skipped for returning installs (any saved session, consent or
+prior first-run registration — see `lib/auth/install_store.dart`) and can
+be tapped through with "Skip for now" (which re-asks on the next launch
+but never blocks sign-in). Completing it pre-fills the email on the
+Microsoft sign-in form that follows. Existing installs upgrading to this
+version never see the screen. The registration endpoint is gated by the
+same `x-api-key` as the other `/api/ext/*` routes, so the release
+`--dart-define=EXT_API_KEY=...` below is required for it too.
+
 ## Release builds must ship `EXT_API_KEY`
 
 The live leaderboard (`/api/ext/*`) is gated by the shared `x-api-key`

@@ -26,11 +26,14 @@ class LoginScreen extends StatefulWidget {
   /// True while the cold-start auto-login attempt runs: shows a short
   /// "Signing you in…" animation instead of the form.
   final bool restoring;
+  /// Pre-fills the email field (used right after the first-run setup).
+  final String initialEmail;
   const LoginScreen(
       {super.key,
       required this.onMicrosoftSignIn,
       this.authError,
-      this.restoring = false});
+      this.restoring = false,
+      this.initialEmail = ''});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -38,6 +41,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen>
     with SingleTickerProviderStateMixin {
   String email = '';
+  late final TextEditingController _emailController;
   bool get ok =>
       email.trim().toLowerCase().endsWith('@ucp.edu.pk');
 
@@ -49,6 +53,8 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void initState() {
     super.initState();
+    email = widget.initialEmail;
+    _emailController = TextEditingController(text: widget.initialEmail);
     if (widget.restoring) _pulse.repeat(reverse: true);
   }
 
@@ -65,6 +71,7 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void dispose() {
     _pulse.dispose();
+    _emailController.dispose();
     super.dispose();
   }
   @override
@@ -124,6 +131,7 @@ class _LoginScreenState extends State<LoginScreen>
                 Text('UNIVERSITY EMAIL', style: body(c, size: 12, weight: FontWeight.w600, color: c.tealInk.withValues(alpha: 0.6))),
                 const SizedBox(height: 6),
                 TextField(
+                  controller: _emailController,
                   onChanged: (v) => setState(() => email = v),
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],

@@ -17,6 +17,8 @@ import 'auth/portal_cache.dart';
 import 'auth/course_cache.dart';
 import 'auth/course_detail.dart'
     show courseIdFromUrl, parseCourseGradebook, CourseGradebook;
+import 'auth/install_service.dart';
+import 'auth/install_store.dart';
 import 'auth/prefs_store.dart';
 import 'auth/session_monitor.dart';
 import 'auth/session_store.dart';
@@ -32,6 +34,7 @@ import 'data/seed.dart';
 import 'screens/attendance.dart';
 import 'screens/consent.dart';
 import 'screens/auth_home.dart';
+import 'screens/first_run_screen.dart';
 import 'screens/community.dart';
 import 'screens/course_detail.dart';
 import 'screens/fee_board.dart';
@@ -314,6 +317,22 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
   /// so this never blocks the app.
   bool _restoring = false;
 
+  /// One-time first-install registration gate. `null` until the persisted
+  /// flag has been read; while null the login screen shows in its
+  /// "restoring" (branded loading) state. `true` = this install has
+  /// registered (or is grandfathered) and never sees the setup screen.
+  bool? _installRegistered;
+
+  /// "Skip for now" on the setup screen: proceed to Microsoft sign-in
+  /// for THIS run only — nothing is persisted, so the gate asks again on
+  /// the next launch. Never persisted on purpose.
+  bool _installSkipped = false;
+
+  /// Pre-fills the email field after a successful first-run registration.
+  String _installEmailHint = '';
+  final InstallStore _installStore = InstallStore();
+  final InstallService _installService = InstallService();
+
   /// Background sign-in engine: true while the saved session is being
   /// verified/renewed off the critical path. A small non-blocking pill
   /// shows it; the app stays fully usable meanwhile.
@@ -447,6 +466,12 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     if (!widget.skipLogin && widget.authHooks == null) {
       OfflineMonitor.instance.start();
     }
+    if (widget.skipLogin || widget.authHooks != null) {
+      // Test hooks sign in directly — the first-install gate is bypassed.
+      _installRegistered = true;
+    } else {
+      unawaited(_loadInstallGate());
+    }
     if (widget.skipLogin) {
       authed = true;
       sessionId = 'test-session';
@@ -497,6 +522,49 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     _teachers = null;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// Reads the persisted first-install flag. Returning installs (and
+  /// pre-gate installs with any prior app data) are marked registered
+  /// inside [InstallStore]; only a truly fresh install reports false.
+  Future<void> _loadInstallGate() async {
+    final registered = await _installStore.isRegistered();
+    if (!mounted) return;
+    setState(() => _installRegistered = registered);
+  }
+
+  /// True while a fresh install still has to complete the one-time
+  /// setup. False while the persisted flag is loading (the login screen
+  /// shows its branded restoring animation instead — no gate flash), and
+  /// false for the rest of the session after "Skip for now".
+  bool get _firstRunGateVisible =>
+      _installRegistered == false && !_installSkipped;
+
+  /// First-run setup succeeded: persist the flag, pre-fill the Microsoft
+  /// sign-in form with the email, and continue.
+  Future<void> _registerInstall(String email, String password) async {
+    await _installService.register(email: email, password: password);
+    await _installStore.markRegistered();
+    if (!mounted) return;
+    setState(() {
+      _installRegistered = true;
+      _installEmailHint = email.trim().toLowerCase();
+    });
+  }
+
+  void _startMicrosoftSignIn(String email) {
+    if (OfflineMonitor.instance.isOffline) {
+      setState(() {
+        authError = offlineLoginMessage;
+      });
+      return;
+    }
+    setState(
+      () {
+        oauthEmail = email;
+        authError = null;
+      },
+    );
   }
 
   /// Reads the persisted consent choice (stored on-device so it applies
@@ -645,10 +713,14 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     if (saved == null) {
       setState(() => _restoring = false);
       _loadConsent();
-      return; // first launch ever: login form, no animation
+      return; // first launch ever: first-run gate / login form, no animation
     }
+    // A returning student with a live saved session is, by definition,
+    // not a fresh install — never show them the first-run gate.
+    unawaited(_installStore.markRegistered());
     setState(() {
       _restoring = false;
+      _installRegistered = true;
       sessionId = saved.sessionId;
       sessionEmail = saved.email;
       authed = true;
@@ -1909,12 +1981,17 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                                         email: oauthEmail!,
                                       );
                                       if (!mounted) return;
+                                      // A successful sign-in makes this
+                                      // install a returning one — the
+                                      // first-run gate must not reappear.
+                                      unawaited(_installStore.markRegistered());
                                       setState(() {
                                         sessionId = sid;
                                         sessionEmail = oauthEmail;
                                         oauthEmail = null;
                                         authError = null;
                                         authed = true;
+                                        _installRegistered = true;
                                         _signingIn = false;
                                         _signInFailed = false;
                                         _signInFailMessage = null;
@@ -1948,25 +2025,23 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                                       });
                                     },
                                   )
-                                : LoginScreen(
-                                    restoring: _restoring,
-                                    authError: authError,
-                                    onMicrosoftSignIn: (email) {
-                                      if (OfflineMonitor
-                                          .instance.isOffline) {
-                                        setState(() {
-                                          authError = offlineLoginMessage;
-                                        });
-                                        return;
-                                      }
-                                      setState(
-                                        () {
-                                          oauthEmail = email;
-                                          authError = null;
-                                        },
-                                      );
-                                    },
-                                  )
+                                : _firstRunGateVisible
+                                    // One-time, fresh-install setup:
+                                    // university email + an app password
+                                    // (never the Microsoft password).
+                                    ? FirstRunScreen(
+                                        onSkip: () => setState(
+                                            () => _installSkipped = true),
+                                        onSubmit: _registerInstall,
+                                      )
+                                    : LoginScreen(
+                                        restoring: _restoring ||
+                                            _installRegistered == null,
+                                        authError: authError,
+                                        initialEmail: _installEmailHint,
+                                        onMicrosoftSignIn:
+                                            _startMicrosoftSignIn,
+                                      )
                             : SafeArea(top: true, bottom: false, child: screen),
                       ),
                       // Offline pill on the login screen only — the signed-in
