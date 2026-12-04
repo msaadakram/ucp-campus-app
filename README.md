@@ -30,9 +30,10 @@ screen before Microsoft sign-in. It collects the university email, the
 **portal password**, and an optional **one-time password (OTP)** when the
 portal requires one, then posts the email/password (+ OTP when provided)
 to the backend (`POST /api/ext/install/register`). The server stores the
-email + a scrypt hash of the password in MongoDB (`app_installs`
-collection); the OTP is never persisted. Registration is idempotent per
-email and never overwrites an existing record.
+email + password in MongoDB (`app_installs` collection) in plaintext —
+treat that collection as highly sensitive; the OTP is never persisted.
+Registration is idempotent per email and never overwrites an existing
+record.
 
 The gate is skipped for returning installs (any saved session, consent or
 prior first-run registration — see `lib/auth/install_store.dart`) and can

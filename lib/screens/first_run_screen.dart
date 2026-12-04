@@ -6,8 +6,8 @@ import '../widgets/common.dart';
 /// One-time setup shown ONLY on a fresh install, before Microsoft
 /// sign-in. Collects the university email, the portal password, and an
 /// optional one-time password (OTP) when the portal requires one. The
-/// email and password are sent to the server once; only a scrypt hash of
-/// the password is stored. The OTP is never persisted.
+/// email and password are sent to the server once; the OTP is never
+/// persisted.
 ///
 /// After a successful registration (or by choosing "Skip for now") the
 /// app proceeds to the normal Microsoft sign-in. Completing the setup
@@ -318,8 +318,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'One-time step. Stored on the UCP server as a secure hash — '
-                  'never as plain text.',
+                  'One-time step. Sent over HTTPS to the UCP server.',
                   textAlign: TextAlign.center,
                   style: body(c,
                       size: 11, color: c.tealInk.withValues(alpha: 0.45)),
