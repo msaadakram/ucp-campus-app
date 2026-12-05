@@ -1,0 +1,7 @@
+# Local Android release signing. NEVER commit this file.
+# Copy android/key.properties.example to android/key.properties and fill it in.
+storeFile=/home/ubuntu/ucp-release.keystore
+storePassword=replace-with-your-keystore-password
+keyAlias=ucp-release
+keyPassword=replace-with-your-key-password
+storeType=PKCS12

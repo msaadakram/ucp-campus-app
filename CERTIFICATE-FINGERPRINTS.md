@@ -56,10 +56,15 @@ Expected on every release AAB/APK built with this key — verify with:
 
 ## Private material that must NEVER be in this repo
 - `ucp-release.keystore` / any `.keystore` / `.jks` / `.p12`
+- `android/key.properties` with real keystore/key passwords
 - The *private* key file (a `.pem` that contains `BEGIN PRIVATE KEY` —
   the `signing/ucp-upload-cert.pem` in this repo is only the PUBLIC
   certificate and is safe)
 - Any `.env` file with real values (Supabase service role, MONGODB_URI,
   EXT_API_KEY holder values)
+
+Back up the private keystore AND a separate copy of `android/key.properties`
+offline; the public `.pem`, fingerprints and instructions in this repo are
+not enough to sign later.
 
 Verified 2026-12-04: no private key material is tracked in this repository.

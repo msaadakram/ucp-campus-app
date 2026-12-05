@@ -1,7 +1,28 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Local signing credentials. This file is NOT committed; see
+// android/key.properties.example. Environment variables can be used in CI.
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { input ->
+        keystoreProperties.load(input)
+    }
+}
+
+fun signingValue(propertyName: String, envName: String): String {
+    val value = keystoreProperties.getProperty(propertyName) ?: System.getenv(envName)
+    require(!value.isNullOrBlank()) {
+        "Release signing requires $propertyName in android/key.properties " +
+            "or $envName in the environment."
+    }
+    return value
 }
 
 android {
@@ -34,29 +55,26 @@ android {
     }
 
     signingConfigs {
-        // Stable release key (30-year validity). Falls back to the debug
-        // key only when the keystore is absent, so `flutter run --release`
-        // keeps working everywhere while every release APK from this
-        // machine is signed IDENTICALLY — installing one over another
-        // never hits "App not installed".
+        // Stable release key (30-year validity). Never silently fall back
+        // to the debug key; a machine without the keystore or credentials
+        // must fail loudly instead of producing an unusable Play upload.
         create("release") {
-            val ks = File("/home/ubuntu/ucp-release.keystore")
-            // NEVER silently fall back to the debug key. That fallback is what
-            // once produced a release artifact signed with the wrong
-            // certificate, which Play then rejected. A machine without the
-            // keystore must fail loudly instead.
+            val keystorePath = keystoreProperties.getProperty("storeFile")
+                ?: System.getenv("UCP_RELEASE_KEYSTORE")
+                ?: "/home/ubuntu/ucp-release.keystore"
+            val ks = File(keystorePath)
             require(ks.exists()) {
-                "Release signing requires /home/ubuntu/ucp-release.keystore, " +
-                    "which is missing. Without it a release build would " +
-                    "silently sign with the DEBUG key and Play would reject " +
-                    "the upload. Restore the keystore (a copy lives in " +
+                "Release signing requires $keystorePath, which is missing. " +
+                    "Restore the keystore (a copy lives in " +
                     "/home/ubuntu/ucp-signing-backup/) or build a debug APK."
             }
             storeFile = ks
-            storePassword = "ucp-campus-2026"
-            keyAlias = "ucp-release"
-            keyPassword = "ucp-campus-2026"
-            storeType = "PKCS12"
+            storePassword = signingValue("storePassword", "UCP_RELEASE_STORE_PASSWORD")
+            keyAlias = signingValue("keyAlias", "UCP_RELEASE_KEY_ALIAS")
+            keyPassword = signingValue("keyPassword", "UCP_RELEASE_KEY_PASSWORD")
+            storeType = keystoreProperties.getProperty("storeType")
+                ?: System.getenv("UCP_RELEASE_STORE_TYPE")
+                ?: "PKCS12"
             // minSdk is 24, so v1 (JAR signing) is not needed for any device
             // we support. v2 covers Android 7.0+; v3 adds proof-of-rotation,
             // so this upload key can later be rotated in place instead of
